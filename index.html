@@ -3,91 +3,324 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>QuickSend — Instant Local File Transfer</title>
+  <title>QuickDesk — Fast Local Utilities &amp; QuickSend File Transfer</title>
   <link rel="stylesheet" href="styles.css" />
   <!-- PeerJS for browser-to-browser WebRTC DataChannel connections -->
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 </head>
 <body>
-  <main class="container">
-    <header class="header">
-      <div class="brand">
-        <h1>QuickSend</h1>
-        <span class="badge">Free Local Tier</span>
+  <!-- Sticky Top Header & Navigation -->
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand-group">
+        <!-- <a href="#top" class="brand-link">
+          <span class="brand-icon" aria-hidden="true">⚡</span>
+          <div>
+            <span class="brand-name">QuickDesk</span>
+            <span class="brand-tagline">Modular Utility Suite</span>
+          </div>
+        </a> -->
+        <a href="#top" class="brand-link">
+          <span class="brand-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="14" rx="2.5"></rect>
+              <path d="M8 21h8"></path>
+              <path d="M12 18v3"></path>
+              <path d="M9 11h6"></path>
+              <path d="M13 8.5 15.5 11 13 13.5"></path>
+            </svg>
+          </span>
+          <div>
+            <span class="brand-name">QuickDesk</span>
+            <span class="brand-tagline">Modular Utility Suite</span>
+          </div>
+        </a>
+        <span class="badge">Free Browser Tier</span>
+      </div>
+
+      <nav class="site-nav" aria-label="Primary navigation">
+        <a href="#tools-hub" class="nav-link">Tools</a>
+        <a href="#how-it-works" class="nav-link">How It Works</a>
+        <a href="#plans" class="nav-link">Free vs Pro</a>
+        <a href="#activity-log" class="nav-link">Activity Log</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top" class="container">
+    <!-- Hero Intro -->
+    <section class="hero-card">
+      <div class="hero-top">
+        <div>
+          <p class="eyebrow">QuickDesk Platform • Zero Cloud Uploads</p>
+          <h1>Fast, Private Browser Tools Starting with QuickSend</h1>
+        </div>
       </div>
       <p class="subtitle">
-        Fast browser-to-browser transfer. Free plan: up to <strong>10 MB</strong> per file and <strong>10 transfers/day</strong>.
+        <strong>QuickDesk</strong> brings together lightweight peer-to-peer utilities. Start with <strong>QuickSend</strong> to share files between nearby devices — free tier includes up to <strong>10 MB</strong> per file, <strong>10 transfers/day</strong>, and a <strong>15m proximity</strong> check.
       </p>
-    </header>
 
-    <!-- Connection / Room Pairing Card -->
-    <section class="card" aria-labelledby="pair-heading">
-      <h2 id="pair-heading">1. Pair Devices</h2>
-      <div class="grid-2">
-        <div class="box">
-          <span class="label">Your Room Code (Host)</span>
-          <div id="myRoomCode" class="code-display">------</div>
-          <p class="hint">Share this code on your other device to connect.</p>
+      <!-- Tools Switcher Bar -->
+      <div id="tools-hub" class="tools-bar" role="tablist" aria-label="Available QuickDesk tools">
+        <span class="tools-label">QuickDesk Tools:</span>
+        <button
+          type="button"
+          class="tool-tab active"
+          role="tab"
+          aria-selected="true"
+          data-tool-target="quicksend"
+        >
+          📁 QuickSend Transfer
+        </button>
+        <button
+          type="button"
+          class="tool-tab"
+          role="tab"
+          aria-selected="false"
+          data-tool-target="upcoming"
+        >
+          🧩 More Tools (Soon)
+        </button>
+        <button
+          type="button"
+          class="tool-tab tool-tab-pro"
+          role="tab"
+          aria-selected="false"
+          data-tool-target="desktop-pro"
+        >
+          ⚡ QuickDesk Pro (₹89)
+        </button>
+      </div>
+    </section>
+
+    <!-- CHILD TOOL 1: QuickSend File Transfer -->
+    <div data-tool-panel="quicksend" class="tool-panel">
+      <!-- 1. Pair Devices -->
+      <section class="card" aria-labelledby="pair-heading">
+        <div class="card-head">
+          <h2 id="pair-heading">QuickSend — 1. Pair Devices</h2>
+          <span class="helper-tag">Keep both screens open</span>
         </div>
 
-        <div class="box">
-          <label for="remoteCodeInput" class="label">Connect to Room Code</label>
-          <div class="row">
-            <input
-              id="remoteCodeInput"
-              type="text"
-              inputmode="numeric"
-              maxlength="6"
-              placeholder="Enter 6-digit code"
-              autocomplete="off"
-            />
-            <button id="connectBtn" type="button" class="btn btn-primary">Connect</button>
+        <div class="grid-2">
+          <div class="box">
+            <span class="label">Your Room Code (Host)</span>
+            <div id="myRoomCode" class="code-display" title="6-digit room code">------</div>
+            <p class="hint">Open QuickDesk on your other device and enter this 6-digit code.</p>
           </div>
-          <p id="connectionStatus" class="status">Status: Initializing...</p>
+
+          <div class="box">
+            <label for="remoteCodeInput" class="label">Connect to Room Code</label>
+            <div class="row">
+              <input
+                id="remoteCodeInput"
+                type="text"
+                inputmode="numeric"
+                maxlength="6"
+                placeholder="Enter 6-digit code"
+                autocomplete="off"
+              />
+              <button id="connectBtn" type="button" class="btn btn-primary">Connect</button>
+            </div>
+            <p id="connectionStatus" class="status">Status: Initializing...</p>
+          </div>
         </div>
+      </section>
+
+      <!-- 2. Send or Receive Files -->
+      <section class="card" aria-labelledby="transfer-heading">
+        <div class="card-head">
+          <h2 id="transfer-heading">QuickSend — 2. Send or Receive Files</h2>
+          <span class="helper-tag">Two-way transfer</span>
+        </div>
+
+        <div class="limits-bar">
+          <span>Max size: <strong>10 MB</strong></span>
+          <span>Today's count: <strong id="todayCount">0 / 10</strong></span>
+          <span>Total logged: <strong id="totalCount">0</strong></span>
+        </div>
+
+        <div class="drop-area">
+          <div class="file-picker-wrap">
+            <input id="fileInput" type="file" />
+            <p id="selectedFileInfo" class="hint">No file selected yet (up to 10 MB).</p>
+          </div>
+          <button id="sendBtn" type="button" class="btn btn-primary" disabled>Send File</button>
+        </div>
+
+        <p id="transferFeedback" class="feedback" role="status"></p>
+
+        <div class="received-section">
+          <h3 class="sub-heading">Received Files</h3>
+          <div id="receivedList" class="received-list">
+            <p class="empty-state">No files received yet in this session.</p>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- CHILD PANEL 2: Future Add-On Tools Preview -->
+    <div data-tool-panel="upcoming" class="tool-panel hidden">
+      <section class="card">
+        <div class="card-head">
+          <h2>Upcoming QuickDesk Tools</h2>
+          <span class="helper-tag">Modular Child Roadmap</span>
+        </div>
+        <p class="hint">
+          QuickDesk is structured as a parent hub so new child tools can be added under <code>tools/</code> without changing the core platform shell.
+        </p>
+        <div class="compare-grid" style="margin-top: 14px;">
+          <div class="plan-box">
+            <h3>📋 Quick Text &amp; Link Beam</h3>
+            <p class="hint">Send notes, links, and snippets across paired screens in one click.</p>
+          </div>
+          <div class="plan-box">
+            <h3>📦 Batch File Helper</h3>
+            <p class="hint">Queue multiple files with clear progress and session summaries.</p>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- CHILD PANEL 3: QuickDesk Pro Overview -->
+    <div data-tool-panel="desktop-pro" class="tool-panel hidden">
+      <section class="card upgrade-card">
+        <div class="card-head">
+          <h2>QuickDesk Pro (₹89 One-Time)</h2>
+          <span class="helper-tag">Device-Bound License</span>
+        </div>
+        <p>
+          Unlock higher capacity and fewer network restrictions with the installed QuickDesk Pro desktop edition.
+        </p>
+        <ul class="pro-list">
+          <li><strong>Above 10 MB Transfers:</strong> Send larger files without the free browser file cap.</li>
+          <li><strong>Cross-Network Support:</strong> Transfer even when devices are not on the same 15m/local setup.</li>
+          <li><strong>One-Time ₹89 License:</strong> Bound to your desktop hardware ID with no recurring fee.</li>
+        </ul>
+        <p class="hint">Support &amp; Pro inquiries: <strong>quickdesksupport.io@gmail.com</strong></p>
+      </section>
+    </div>
+
+    <!-- Shared Section: Personal Transfer Log -->
+    <section id="activity-log" class="card" aria-labelledby="log-heading">
+      <div class="card-head">
+        <h2 id="log-heading">3. Personal Transfer Log (.txt)</h2>
+        <span class="helper-tag">Stored locally in browser</span>
       </div>
-    </section>
-
-    <!-- File Transfer Card -->
-    <section class="card" aria-labelledby="transfer-heading">
-      <h2 id="transfer-heading">2. Send or Receive Files</h2>
-      <div class="limits-bar">
-        <span>Max size: <strong>10 MB</strong></span>
-        <span>Today's count: <strong id="todayCount">0 / 10</strong></span>
-        <span>Total logged: <strong id="totalCount">0</strong></span>
-      </div>
-
-      <div class="drop-area">
-        <input id="fileInput" type="file" />
-        <button id="sendBtn" type="button" class="btn btn-primary" disabled>Send File</button>
-      </div>
-
-      <p id="transferFeedback" class="feedback" role="status"></p>
-
-      <div id="receivedList" class="received-list"></div>
-    </section>
-
-    <!-- Personal Record / Log Export Card -->
-    <section class="card" aria-labelledby="log-heading">
-      <h2 id="log-heading">3. Personal Transfer Log (.txt)</h2>
       <p class="hint">
-        Tracks local counts in this browser and exports a plain text report for your personal records.
+        Tracks daily and total QuickSend counts in this browser and exports a plain-text report for your personal records.
       </p>
-      <div class="row">
+      <div class="row actions-row">
         <button id="exportLogBtn" type="button" class="btn btn-secondary">Download .txt Log</button>
         <button id="resetTodayBtn" type="button" class="btn btn-ghost">Reset Today's Counter</button>
       </div>
     </section>
 
-    <!-- Pro Upgrade Notice -->
-    <section id="upgradeNotice" class="card upgrade-card hidden">
-      <h2>Unlock QuickSend Desktop Pro (₹89 One-Time)</h2>
+    <!-- Informative Section: How It Works -->
+    <section id="how-it-works" class="card" aria-labelledby="how-heading">
+      <div class="card-head">
+        <h2 id="how-heading">How QuickDesk &amp; QuickSend Work</h2>
+        <span class="helper-tag">3 Simple Steps</span>
+      </div>
+      <div class="steps-grid">
+        <div class="step-card">
+          <span class="step-num">01</span>
+          <h3>Generate or Enter Code</h3>
+          <p class="hint">Your host session creates a 6-digit room code. Enter it on the second device to pair.</p>
+        </div>
+        <div class="step-card">
+          <span class="step-num">02</span>
+          <h3>Verify 15m Proximity</h3>
+          <p class="hint">Free browser transfers check that both devices are within 15 meters before opening the channel.</p>
+        </div>
+        <div class="step-card">
+          <span class="step-num">03</span>
+          <h3>Stream &amp; Save Directly</h3>
+          <p class="hint">Files stream peer-to-peer in 64 KB chunks straight between devices without cloud file storage.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Informative Section: Free vs Pro Comparison -->
+    <section id="plans" class="card" aria-labelledby="plans-heading">
+      <div class="card-head">
+        <h2 id="plans-heading">Free Browser Tier vs. QuickDesk Pro</h2>
+        <span class="helper-tag">Transparent Limits</span>
+      </div>
+      <div class="compare-grid">
+        <div class="plan-box">
+          <h3>Free Browser Tier (₹0)</h3>
+          <ul>
+            <li>Runs directly in mobile &amp; desktop browsers</li>
+            <li>Up to <strong>10 MB</strong> per file &amp; <strong>10 transfers/day</strong></li>
+            <li>Within <strong>15m</strong> proximity check</li>
+            <li>Local counter &amp; <code>.txt</code> log export</li>
+          </ul>
+        </div>
+        <div class="plan-box plan-pro">
+          <h3>QuickDesk Pro (₹89 One-Time)</h3>
+          <ul>
+            <li>Desktop edition with hardware-bound license key</li>
+            <li>Transfers above <strong>10 MB</strong> &amp; higher daily limits</li>
+            <li>Cross-network / remote transfer support</li>
+            <li>Browser screens can still pair as companion devices</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Dynamic Pro Upgrade Notice -->
+    <section id="upgradeNotice" class="card upgrade-card hidden" aria-live="polite">
+      <h2>Unlock QuickDesk Pro (₹89 One-Time)</h2>
       <p>
-        Need transfers above <strong>10 MB</strong>, more than <strong>10 transfers/day</strong>, cross-network/remote transfer, or direct folder auto-save?
+        Need transfers above <strong>10 MB</strong>, more than <strong>10 transfers/day</strong>, or remote/cross-network transfers?
       </p>
-      <p class="hint">Support contact: quickdesksupport.io@gmail.com</p>
+      <p class="hint">Support contact: <strong>quickdesksupport.io@gmail.com</strong></p>
     </section>
   </main>
+
+  <!-- Structured Footer -->
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <span class="footer-brand-row">
+          <span class="brand-icon brand-icon-sm" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="14" rx="2.5"></rect>
+              <path d="M8 21h8"></path>
+              <path d="M12 18v3"></path>
+              <path d="M9 11h6"></path>
+              <path d="M13 8.5 15.5 11 13 13.5"></path>
+            </svg>
+          </span>
+          <strong>QuickDesk</strong>
+        </span>
+        <p class="hint">Modular utility hub featuring QuickSend. Direct peer-to-peer transfers stream between devices without storing files on external servers.</p>
+      </div>
+
+      <div class="footer-links">
+        <div>
+          <span class="footer-heading">QuickDesk</span>
+          <ul>
+            <li><a href="#top">Top</a></li>
+            <li><a href="#tools-hub">Tools</a></li>
+            <li><a href="#how-it-works">How It Works</a></li>
+            <li><a href="#plans">Free vs Pro</a></li>
+          </ul>
+        </div>
+        <div>
+          <span class="footer-heading">Support</span>
+          <ul>
+            <li><a href="mailto:quickdesksupport.io@gmail.com">quickdesksupport.io@gmail.com</a></li>
+            <li><span class="hint">Free Tier: 10 MB • 10/day • 15m</span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>&copy; 2026 QuickDesk. All rights reserved.</span>
+    </div>
+  </footer>
 
   <script src="tools/quicksend.js"></script>
   <script src="app.js"></script>

@@ -12,6 +12,27 @@
   const exportLogBtnEl = document.getElementById("exportLogBtn");
   const resetTodayBtnEl = document.getElementById("resetTodayBtn");
   const upgradeNoticeEl = document.getElementById("upgradeNotice");
+  const toolTabs = document.querySelectorAll(".tool-tab");
+  const toolPanels = document.querySelectorAll("[data-tool-panel]");
+
+  function switchTool(targetName) {
+    toolTabs.forEach((tab) => {
+      const isMatch = tab.dataset.toolTarget === targetName;
+      tab.classList.toggle("active", isMatch);
+      tab.setAttribute("aria-selected", String(isMatch));
+    });
+
+    toolPanels.forEach((panel) => {
+      const isMatch = panel.dataset.toolPanel === targetName;
+      panel.classList.toggle("hidden", !isMatch);
+    });
+  }
+
+  toolTabs.forEach((tab) => {
+    tab.addEventListener("click", () => {
+      switchTool(tab.dataset.toolTarget);
+    });
+  });
 
   function getTodayKey() {
     const now = new Date();
@@ -112,6 +133,7 @@
     incrementTransferCounters,
     setFeedback,
     showUpgradeNotice,
+    switchTool,
   };
 
   renderCounters();
