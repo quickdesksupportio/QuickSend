@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QuickSend — Instant Local File Transfer</title>
+  <link rel="stylesheet" href="styles.css" />
+  <!-- PeerJS for browser-to-browser WebRTC DataChannel connections -->
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+</head>
+<body>
+  <main class="container">
+    <header class="header">
+      <div class="brand">
+        <h1>QuickSend</h1>
+        <span class="badge">Free Local Tier</span>
+      </div>
+      <p class="subtitle">
+        Fast browser-to-browser transfer. Free plan: up to <strong>10 MB</strong> per file and <strong>10 transfers/day</strong>.
+      </p>
+    </header>
+
+    <!-- Connection / Room Pairing Card -->
+    <section class="card" aria-labelledby="pair-heading">
+      <h2 id="pair-heading">1. Pair Devices</h2>
+      <div class="grid-2">
+        <div class="box">
+          <span class="label">Your Room Code (Host)</span>
+          <div id="myRoomCode" class="code-display">------</div>
+          <p class="hint">Share this code on your other device to connect.</p>
+        </div>
+
+        <div class="box">
+          <label for="remoteCodeInput" class="label">Connect to Room Code</label>
+          <div class="row">
+            <input
+              id="remoteCodeInput"
+              type="text"
+              inputmode="numeric"
+              maxlength="6"
+              placeholder="Enter 6-digit code"
+              autocomplete="off"
+            />
+            <button id="connectBtn" type="button" class="btn btn-primary">Connect</button>
+          </div>
+          <p id="connectionStatus" class="status">Status: Initializing...</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- File Transfer Card -->
+    <section class="card" aria-labelledby="transfer-heading">
+      <h2 id="transfer-heading">2. Send or Receive Files</h2>
+      <div class="limits-bar">
+        <span>Max size: <strong>10 MB</strong></span>
+        <span>Today's count: <strong id="todayCount">0 / 10</strong></span>
+        <span>Total logged: <strong id="totalCount">0</strong></span>
+      </div>
+
+      <div class="drop-area">
+        <input id="fileInput" type="file" />
+        <button id="sendBtn" type="button" class="btn btn-primary" disabled>Send File</button>
+      </div>
+
+      <p id="transferFeedback" class="feedback" role="status"></p>
+
+      <div id="receivedList" class="received-list"></div>
+    </section>
+
+    <!-- Personal Record / Log Export Card -->
+    <section class="card" aria-labelledby="log-heading">
+      <h2 id="log-heading">3. Personal Transfer Log (.txt)</h2>
+      <p class="hint">
+        Tracks local counts in this browser and exports a plain text report for your personal records.
+      </p>
+      <div class="row">
+        <button id="exportLogBtn" type="button" class="btn btn-secondary">Download .txt Log</button>
+        <button id="resetTodayBtn" type="button" class="btn btn-ghost">Reset Today's Counter</button>
+      </div>
+    </section>
+
+    <!-- Pro Upgrade Notice -->
+    <section id="upgradeNotice" class="card upgrade-card hidden">
+      <h2>Unlock QuickSend Desktop Pro (₹89 One-Time)</h2>
+      <p>
+        Need transfers above <strong>10 MB</strong>, more than <strong>10 transfers/day</strong>, cross-network/remote transfer, or direct folder auto-save?
+      </p>
+      <p class="hint">Support contact: quickdesksupport.io@gmail.com</p>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
