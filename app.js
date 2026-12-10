@@ -12,27 +12,133 @@
   const exportLogBtnEl = document.getElementById("exportLogBtn");
   const resetTodayBtnEl = document.getElementById("resetTodayBtn");
   const upgradeNoticeEl = document.getElementById("upgradeNotice");
-  const toolTabs = document.querySelectorAll(".tool-tab");
-  const toolPanels = document.querySelectorAll("[data-tool-panel]");
 
-  function switchTool(targetName) {
-    toolTabs.forEach((tab) => {
-      const isMatch = tab.dataset.toolTarget === targetName;
-      tab.classList.toggle("active", isMatch);
-      tab.setAttribute("aria-selected", String(isMatch));
-    });
+  const viewEls = document.querySelectorAll("[data-view]");
+  const viewTriggers = document.querySelectorAll("[data-open-view]");
+  const navViewBtns = document.querySelectorAll(".nav-btn[data-open-view]");
 
-    toolPanels.forEach((panel) => {
-      const isMatch = panel.dataset.toolPanel === targetName;
-      panel.classList.toggle("hidden", !isMatch);
-    });
+  // Tools dropdown state
+  const toolsDropdownEl = document.getElementById("toolsDropdown");
+  const toolsDropdownBtnEl = document.getElementById("toolsDropdownBtn");
+  const closeDropdownLinks = document.querySelectorAll("[data-close-dropdown]");
+
+  // Tools carousel state
+  const carouselViewportEl = document.getElementById("toolsCarouselViewport");
+  const carouselTrackEl = document.getElementById("toolsCarouselTrack");
+  const carouselPrevBtnEl = document.getElementById("carouselPrevBtn");
+  const carouselNextBtnEl = document.getElementById("carouselNextBtn");
+  const carouselDotsEl = document.getElementById("carouselDots");
+
+  let carouselIndex = 0;
+
+  function setDropdownOpen(isOpen) {
+    if (!toolsDropdownEl || !toolsDropdownBtnEl) return;
+    toolsDropdownEl.classList.toggle("open", isOpen);
+    toolsDropdownBtnEl.setAttribute("aria-expanded", String(isOpen));
   }
 
-  toolTabs.forEach((tab) => {
-    tab.addEventListener("click", () => {
-      switchTool(tab.dataset.toolTarget);
+  toolsDropdownBtnEl?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const nextState = !toolsDropdownEl?.classList.contains("open");
+    setDropdownOpen(nextState);
+  });
+
+  document.addEventListener("click", (e) => {
+    if (toolsDropdownEl && !toolsDropdownEl.contains(e.target)) {
+      setDropdownOpen(false);
+    }
+  });
+
+  closeDropdownLinks.forEach((link) => {
+    link.addEventListener("click", () => {
+      setDropdownOpen(false);
+      openView("hub", false);
     });
   });
+
+  function openView(viewName, shouldScrollTop = true) {
+    if (!viewName) return;
+    setDropdownOpen(false);
+
+    viewEls.forEach((el) => {
+      const isMatch = el.dataset.view === viewName;
+      el.classList.toggle("hidden", !isMatch);
+    });
+
+    navViewBtns.forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.openView === viewName);
+    });
+
+    if (viewName === "hub") {
+      requestAnimationFrame(updateCarousel);
+    }
+
+    if (shouldScrollTop) {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }
+
+  viewTriggers.forEach((trigger) => {
+    trigger.addEventListener("click", () => {
+      openView(trigger.dataset.openView, true);
+    });
+  });
+
+  function getVisibleSlidesCount() {
+    if (window.innerWidth <= 640) return 1;
+    if (window.innerWidth <= 960) return 2;
+    return 3;
+  }
+
+  function updateCarousel() {
+    if (!carouselTrackEl || !carouselViewportEl) return;
+    const slides = carouselTrackEl.querySelectorAll(".carousel-slide");
+    const totalSlides = slides.length;
+    if (!totalSlides) return;
+
+    const visibleCount = getVisibleSlidesCount();
+    const maxIndex = Math.max(0, totalSlides - visibleCount);
+    if (carouselIndex > maxIndex) carouselIndex = maxIndex;
+    if (carouselIndex < 0) carouselIndex = 0;
+
+    const slideWidth = slides[0].getBoundingClientRect().width;
+    const gap = 16;
+    const offset = carouselIndex * (slideWidth + gap);
+    carouselTrackEl.style.transform = `translateX(-${offset}px)`;
+
+    if (carouselPrevBtnEl) carouselPrevBtnEl.disabled = carouselIndex <= 0;
+    if (carouselNextBtnEl)
+      carouselNextBtnEl.disabled = carouselIndex >= maxIndex;
+
+    if (carouselDotsEl) {
+      carouselDotsEl.innerHTML = "";
+      for (let i = 0; i <= maxIndex; i += 1) {
+        const dot = document.createElement("button");
+        dot.type = "button";
+        dot.className = `carousel-dot ${
+          i === carouselIndex ? "active" : ""
+        }`.trim();
+        dot.setAttribute("aria-label", `Go to tool slide ${i + 1}`);
+        dot.addEventListener("click", () => {
+          carouselIndex = i;
+          updateCarousel();
+        });
+        carouselDotsEl.appendChild(dot);
+      }
+    }
+  }
+
+  carouselPrevBtnEl?.addEventListener("click", () => {
+    carouselIndex -= 1;
+    updateCarousel();
+  });
+
+  carouselNextBtnEl?.addEventListener("click", () => {
+    carouselIndex += 1;
+    updateCarousel();
+  });
+
+  window.addEventListener("resize", updateCarousel);
 
   function getTodayKey() {
     const now = new Date();
@@ -105,8 +211,8 @@
     const nowStr = new Date().toLocaleString();
 
     const content = [
-      "QuickSend Personal Activity Log",
-      "------------------------------",
+      "QuickDesk — QuickSend Activity Log",
+      "----------------------------------",
       `Exported At: ${nowStr}`,
       `Date (${daily.date}) Count: ${daily.count} / ${MAX_DAILY_TRANSFERS}`,
       `Total Recorded Count: ${total}`,
@@ -133,9 +239,11 @@
     incrementTransferCounters,
     setFeedback,
     showUpgradeNotice,
-    switchTool,
+    openView,
   };
 
   renderCounters();
+  openView("hub", false);
+  updateCarousel();
   window.QuickSendTransferTool?.initHost();
 })();
