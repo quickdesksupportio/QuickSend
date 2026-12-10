@@ -94,162 +94,15 @@ function generateSixDigitCode() {
   return String(Math.floor(100000 + Math.random() * 900000));
 }
 
-function isLocalCandidateAddress(address) {
-  if (!address) return false;
-  const addr = address.toLowerCase();
-
-  if (addr.endsWith(".local")) return true;
-
-  const ipv4Match = addr.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
-  if (ipv4Match) {
-    const [a, b] = ipv4Match.slice(1).map(Number);
-    if (a === 10) return true;
-    if (a === 172 && b >= 16 && b <= 31) return true;
-    if (a === 192 && b === 168) return true;
-    if (a === 127) return true;
-    if (a === 169 && b === 254) return true;
-    return false;
-  }
-
-  const cleanIpv6 = addr.replace(/^\[|\]$/g, "");
-  if (cleanIpv6 === "::1") return true;
-  if (/^(fc|fd)[0-9a-f]{2}:/i.test(cleanIpv6)) return true;
-  if (/^fe[89ab][0-9a-f]:/i.test(cleanIpv6)) return true;
-
-  return false;
-}
-
-// async function connectionUsesLocalNetwork(conn) {
-//   const pc = conn && conn.peerConnection;
-//   if (!pc || typeof pc.getStats !== "function") return false;
-
-//   try {
-//     const stats = await pc.getStats();
-//     const localCandidates = new Map();
-//     const remoteCandidates = new Map();
-//     let activePair = null;
-
-//     stats.forEach((report) => {
-//       if (report.type === "local-candidate") {
-//         localCandidates.set(report.id, report);
-//       } else if (report.type === "remote-candidate") {
-//         remoteCandidates.set(report.id, report);
-//       } else if (
-//         report.type === "candidate-pair" &&
-//         (report.state === "succeeded" || report.nominated || report.selected)
-//       ) {
-//         activePair = report;
-//       }
-//     });
-
-//     if (!activePair) return false;
-
-//     const local = localCandidates.get(activePair.localCandidateId);
-//     const remote = remoteCandidates.get(activePair.remoteCandidateId);
-
-//     const localAddr = local && (local.address || local.ip);
-//     const remoteAddr = remote && (remote.address || remote.ip);
-
-//     return (
-//       isLocalCandidateAddress(localAddr) && isLocalCandidateAddress(remoteAddr)
-//     );
-//   } catch (_) {
-//     return false;
-//   }
-// }
-
-async function connectionUsesLocalNetwork(conn) {
-  const pc = conn && conn.peerConnection;
-  if (!pc || typeof pc.getStats !== "function") return false;
-
-  try {
-    const stats = await pc.getStats();
-    const localCandidates = new Map();
-    const remoteCandidates = new Map();
-    const candidatePairs = [];
-
-    stats.forEach((report) => {
-      if (report.type === "local-candidate") {
-        localCandidates.set(report.id, report);
-      } else if (report.type === "remote-candidate") {
-        remoteCandidates.set(report.id, report);
-      } else if (report.type === "candidate-pair") {
-        candidatePairs.push(report);
-      }
-    });
-
-    // 1. Check if any succeeded/active pair uses local addresses on both sides
-    for (const pair of candidatePairs) {
-      if (
-        pair.state === "succeeded" ||
-        pair.state === "in-progress" ||
-        pair.nominated ||
-        pair.selected
-      ) {
-        const local = localCandidates.get(pair.localCandidateId);
-        const remote = remoteCandidates.get(pair.remoteCandidateId);
-        const localAddr = local && (local.address || local.ip);
-        const remoteAddr = remote && (remote.address || remote.ip);
-
-        if (
-          isLocalCandidateAddress(localAddr) &&
-          isLocalCandidateAddress(remoteAddr)
-        ) {
-          return true;
-        }
-      }
-    }
-
-    // 2. Fallback: if remote address is masked by browser privacy/mDNS,
-    // verify we have a local host candidate and a succeeded/connected transport
-    const hasLocalHost = Array.from(localCandidates.values()).some((c) => {
-      const addr = c.address || c.ip;
-      return c.candidateType === "host" && isLocalCandidateAddress(addr);
-    });
-    const hasSucceededPair = candidatePairs.some(
-      (p) => p.state === "succeeded" || p.nominated || p.selected
-    );
-
-    return hasLocalHost && hasSucceededPair;
-  } catch (_) {
-    return false;
-  }
-}
-
-function rejectNonLocalConnection(conn) {
-  setConnectedState(false, "Blocked — same network only on Free tier");
-  setFeedback(
-    "Free QuickSend only allows transfers on the same local network. Connect both devices to the same Wi-Fi/hotspot or upgrade to QuickSend Desktop Pro.",
-    "error"
-  );
-  showUpgradeNotice(true);
-  try {
-    conn.close();
-  } catch (_) {
-    // Ignore close errors
-  }
-}
-
 function bindDataChannel(conn) {
   activeConn = conn;
 
-  conn.on("open", async () => {
-    const isSameNetwork = await connectionUsesLocalNetwork(conn);
-    if (!isSameNetwork) {
-      if (activeConn === conn) activeConn = null;
-      rejectNonLocalConnection(conn);
-      return;
-    }
-
-    showUpgradeNotice(false);
+  conn.on("open", () => {
     setConnectedState(
       true,
-      `Connected (Same Network) to ${conn.peer.replace(ROOM_PREFIX, "")}`
+      `Connected to ${conn.peer.replace(ROOM_PREFIX, "")}`
     );
-    setFeedback(
-      "Peer connected on the same network. Select a file up to 10 MB to send.",
-      "ok"
-    );
+    setFeedback("Peer connected. Select a file up to 10 MB to send.", "ok");
   });
 
   conn.on("data", (data) => {
@@ -312,14 +165,10 @@ function initHostPeer() {
   myRoomCodeEl.textContent = code;
   setConnectedState(false, "Waiting for peer...");
 
-  peer = new Peer(`${ROOM_PREFIX}${code}`, {
-    config: {
-      iceServers: [{ urls: "stun:stun.l.google.com:19302" }],
-    },
-  });
+  peer = new Peer(`${ROOM_PREFIX}${code}`);
 
   peer.on("open", () => {
-    setConnectedState(false, "Ready — enter code on same-network device");
+    setConnectedState(false, "Ready — enter code on other device");
   });
 
   peer.on("connection", (conn) => {
@@ -357,14 +206,6 @@ fileInputEl.addEventListener("change", () => {
 sendBtnEl.addEventListener("click", async () => {
   const file = fileInputEl.files[0];
   if (!file || !activeConn || !activeConn.open) return;
-
-  const stillLocal = await connectionUsesLocalNetwork(activeConn);
-  if (!stillLocal) {
-    const connToClose = activeConn;
-    activeConn = null;
-    rejectNonLocalConnection(connToClose);
-    return;
-  }
 
   const daily = getDailyState();
   if (daily.count >= MAX_DAILY_TRANSFERS) {
