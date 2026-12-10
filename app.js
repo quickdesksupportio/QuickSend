@@ -119,6 +119,45 @@ function isLocalCandidateAddress(address) {
   return false;
 }
 
+// async function connectionUsesLocalNetwork(conn) {
+//   const pc = conn && conn.peerConnection;
+//   if (!pc || typeof pc.getStats !== "function") return false;
+
+//   try {
+//     const stats = await pc.getStats();
+//     const localCandidates = new Map();
+//     const remoteCandidates = new Map();
+//     let activePair = null;
+
+//     stats.forEach((report) => {
+//       if (report.type === "local-candidate") {
+//         localCandidates.set(report.id, report);
+//       } else if (report.type === "remote-candidate") {
+//         remoteCandidates.set(report.id, report);
+//       } else if (
+//         report.type === "candidate-pair" &&
+//         (report.state === "succeeded" || report.nominated || report.selected)
+//       ) {
+//         activePair = report;
+//       }
+//     });
+
+//     if (!activePair) return false;
+
+//     const local = localCandidates.get(activePair.localCandidateId);
+//     const remote = remoteCandidates.get(activePair.remoteCandidateId);
+
+//     const localAddr = local && (local.address || local.ip);
+//     const remoteAddr = remote && (remote.address || remote.ip);
+
+//     return (
+//       isLocalCandidateAddress(localAddr) && isLocalCandidateAddress(remoteAddr)
+//     );
+//   } catch (_) {
+//     return false;
+//   }
+// }
+
 async function connectionUsesLocalNetwork(conn) {
   const pc = conn && conn.peerConnection;
   if (!pc || typeof pc.getStats !== "function") return false;
@@ -127,32 +166,51 @@ async function connectionUsesLocalNetwork(conn) {
     const stats = await pc.getStats();
     const localCandidates = new Map();
     const remoteCandidates = new Map();
-    let activePair = null;
+    const candidatePairs = [];
 
     stats.forEach((report) => {
       if (report.type === "local-candidate") {
         localCandidates.set(report.id, report);
       } else if (report.type === "remote-candidate") {
         remoteCandidates.set(report.id, report);
-      } else if (
-        report.type === "candidate-pair" &&
-        (report.state === "succeeded" || report.nominated || report.selected)
-      ) {
-        activePair = report;
+      } else if (report.type === "candidate-pair") {
+        candidatePairs.push(report);
       }
     });
 
-    if (!activePair) return false;
+    // 1. Check if any succeeded/active pair uses local addresses on both sides
+    for (const pair of candidatePairs) {
+      if (
+        pair.state === "succeeded" ||
+        pair.state === "in-progress" ||
+        pair.nominated ||
+        pair.selected
+      ) {
+        const local = localCandidates.get(pair.localCandidateId);
+        const remote = remoteCandidates.get(pair.remoteCandidateId);
+        const localAddr = local && (local.address || local.ip);
+        const remoteAddr = remote && (remote.address || remote.ip);
 
-    const local = localCandidates.get(activePair.localCandidateId);
-    const remote = remoteCandidates.get(activePair.remoteCandidateId);
+        if (
+          isLocalCandidateAddress(localAddr) &&
+          isLocalCandidateAddress(remoteAddr)
+        ) {
+          return true;
+        }
+      }
+    }
 
-    const localAddr = local && (local.address || local.ip);
-    const remoteAddr = remote && (remote.address || remote.ip);
-
-    return (
-      isLocalCandidateAddress(localAddr) && isLocalCandidateAddress(remoteAddr)
+    // 2. Fallback: if remote address is masked by browser privacy/mDNS,
+    // verify we have a local host candidate and a succeeded/connected transport
+    const hasLocalHost = Array.from(localCandidates.values()).some((c) => {
+      const addr = c.address || c.ip;
+      return c.candidateType === "host" && isLocalCandidateAddress(addr);
+    });
+    const hasSucceededPair = candidatePairs.some(
+      (p) => p.state === "succeeded" || p.nominated || p.selected
     );
+
+    return hasLocalHost && hasSucceededPair;
   } catch (_) {
     return false;
   }
