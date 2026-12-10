@@ -787,7 +787,8 @@ input[type="file"]::file-selector-button:hover {
   display: none !important;
 }
 
-@media (max-width: 600px) {
+/* @media (max-width: 600px) {
+
   .container {
     padding: 16px 12px 44px;
   }
@@ -801,5 +802,138 @@ input[type="file"]::file-selector-button:hover {
   .actions-row .btn,
   .box .row .btn {
     width: 100%;
+  }
+} */
+
+@media (max-width: 640px) {
+  .header-inner {
+    padding: 10px 12px;
+    gap: 8px;
+  }
+
+  .brand-tagline {
+    display: none;
+  }
+
+  .badge {
+    font-size: 0.7rem;
+    padding: 3px 9px;
+  }
+
+  .site-nav {
+    width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+    gap: 4px;
+  }
+
+  .site-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .nav-link {
+    flex-shrink: 0;
+    font-size: 0.8rem;
+    padding: 6px 9px;
+  }
+
+  .container {
+    padding: 14px 12px 44px;
+    gap: 14px;
+  }
+
+  .hero-card,
+  .card {
+    padding: 16px;
+    border-radius: 14px;
+  }
+
+  .hero-card h1 {
+    font-size: 1.38rem;
+  }
+
+  .tools-bar {
+    gap: 6px;
+  }
+
+  .tools-label {
+    width: 100%;
+    margin-bottom: 2px;
+  }
+
+  .tool-tab {
+    flex: 1 1 auto;
+    text-align: center;
+    font-size: 0.8rem;
+    padding: 7px 10px;
+  }
+
+  .grid-2 {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .code-display {
+    font-size: 1.5rem;
+    letter-spacing: 0.16em;
+    padding: 10px 8px;
+  }
+
+  .limits-bar {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 12px;
+    padding: 10px 12px;
+  }
+
+  .limits-bar > span:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .drop-area {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 14px 12px;
+    gap: 12px;
+  }
+
+  .file-picker-wrap {
+    min-width: 0;
+    width: 100%;
+  }
+
+  input[type="file"] {
+    width: 100%;
+    font-size: 0.82rem;
+  }
+
+  .received-item {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .received-item a {
+    align-self: flex-end;
+  }
+
+  .drop-area .btn,
+  .actions-row .btn,
+  .box .row .btn {
+    width: 100%;
+  }
+
+  .footer-inner {
+    padding: 20px 14px 16px;
+    gap: 18px;
+  }
+
+  .footer-links {
+    width: 100%;
+    justify-content: space-between;
+    gap: 20px;
   }
 }
