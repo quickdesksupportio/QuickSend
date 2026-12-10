@@ -1,5 +1,6 @@
 const MAX_FILE_BYTES = 10 * 1024 * 1024; // 10 MB free tier cap
 const MAX_DAILY_TRANSFERS = 10; // 10 transfers/day free tier cap
+const MAX_DISTANCE_METERS = 15; // 15m proximity rule for Free tier
 const ROOM_PREFIX = "quicksend-room-";
 
 const STORAGE_KEYS = {
@@ -26,6 +27,8 @@ let peer = null;
 let activeConn = null;
 let incomingMeta = null;
 let incomingChunks = [];
+let cachedLocation = null;
+let locationWaiters = [];
 
 function getTodayKey() {
   const now = new Date();
@@ -94,18 +97,174 @@ function generateSixDigitCode() {
   return String(Math.floor(100000 + Math.random() * 900000));
 }
 
+// Haversine distance in meters between two lat/lng points
+function distanceMeters(lat1, lon1, lat2, lon2) {
+  const R = 6371000;
+  const toRad = (deg) => (deg * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) *
+      Math.cos(toRad(lat2)) *
+      Math.sin(dLon / 2) *
+      Math.sin(dLon / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return R * c;
+}
+
+function getCurrentLocation() {
+  return new Promise((resolve, reject) => {
+    if (!("geolocation" in navigator)) {
+      reject(new Error("Geolocation is not supported on this browser."));
+      return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const loc = {
+          lat: pos.coords.latitude,
+          lng: pos.coords.longitude,
+          accuracy: pos.coords.accuracy,
+          ts: Date.now(),
+        };
+        cachedLocation = loc;
+        resolve(loc);
+      },
+      (err) => {
+        reject(new Error(err.message || "Location permission denied."));
+      },
+      {
+        enableHighAccuracy: true,
+        timeout: 10000,
+        maximumAge: 15000,
+      }
+    );
+  });
+}
+
+function requestPeerLocation(conn) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      locationWaiters = locationWaiters.filter((w) => w.resolve !== resolve);
+      reject(new Error("Timed out waiting for peer location."));
+    }, 12000);
+
+    locationWaiters.push({
+      resolve: (loc) => {
+        clearTimeout(timer);
+        resolve(loc);
+      },
+      reject: (err) => {
+        clearTimeout(timer);
+        reject(err);
+      },
+    });
+
+    conn.send({ type: "location-request" });
+  });
+}
+
+async function verifyWithin15Meters(conn) {
+  const myLoc = await getCurrentLocation();
+  const peerLoc = await requestPeerLocation(conn);
+  const dist = distanceMeters(myLoc.lat, myLoc.lng, peerLoc.lat, peerLoc.lng);
+  return {
+    withinRange: dist <= MAX_DISTANCE_METERS,
+    distance: dist,
+    myAccuracy: myLoc.accuracy,
+    peerAccuracy: peerLoc.accuracy,
+  };
+}
+
+function rejectOutOfRange(conn, distance) {
+  const distText = Number.isFinite(distance)
+    ? `${distance.toFixed(1)}m`
+    : "unknown distance";
+  setConnectedState(
+    false,
+    `Blocked — beyond ${MAX_DISTANCE_METERS}m (${distText})`
+  );
+  setFeedback(
+    `Free QuickSend requires both devices within ${MAX_DISTANCE_METERS}m (measured ~${distText}). Move closer or upgrade to QuickSend Desktop Pro for remote transfers.`,
+    "error"
+  );
+  showUpgradeNotice(true);
+  try {
+    conn.close();
+  } catch (_) {
+    // Ignore close errors
+  }
+}
+
 function bindDataChannel(conn) {
   activeConn = conn;
 
-  conn.on("open", () => {
-    setConnectedState(
-      true,
-      `Connected to ${conn.peer.replace(ROOM_PREFIX, "")}`
-    );
-    setFeedback("Peer connected. Select a file up to 10 MB to send.", "ok");
+  conn.on("open", async () => {
+    setConnectedState(false, "Checking 15m proximity...");
+    try {
+      const check = await verifyWithin15Meters(conn);
+      if (!check.withinRange) {
+        if (activeConn === conn) activeConn = null;
+        rejectOutOfRange(conn, check.distance);
+        return;
+      }
+
+      showUpgradeNotice(false);
+      setConnectedState(
+        true,
+        `Connected (~${check.distance.toFixed(1)}m) to ${conn.peer.replace(
+          ROOM_PREFIX,
+          ""
+        )}`
+      );
+      setFeedback(
+        `Devices are within ${MAX_DISTANCE_METERS}m (~${check.distance.toFixed(
+          1
+        )}m). Select a file up to 10 MB to send.`,
+        "ok"
+      );
+    } catch (err) {
+      if (activeConn === conn) activeConn = null;
+      setConnectedState(false, "Location check failed");
+      setFeedback(
+        `Could not verify 15m proximity: ${err.message}. Allow location access on both devices (over HTTPS).`,
+        "error"
+      );
+    }
   });
 
-  conn.on("data", (data) => {
+  conn.on("data", async (data) => {
+    if (data && data.type === "location-request") {
+      try {
+        const loc = cachedLocation || (await getCurrentLocation());
+        conn.send({
+          type: "location-response",
+          lat: loc.lat,
+          lng: loc.lng,
+          accuracy: loc.accuracy,
+        });
+      } catch (err) {
+        conn.send({
+          type: "location-error",
+          message: err.message || "Unable to read location",
+        });
+      }
+      return;
+    }
+
+    if (data && data.type === "location-response") {
+      const waiter = locationWaiters.shift();
+      if (waiter) waiter.resolve(data);
+      return;
+    }
+
+    if (data && data.type === "location-error") {
+      const waiter = locationWaiters.shift();
+      if (waiter) waiter.reject(new Error(data.message));
+      return;
+    }
+
     if (data && data.type === "file-meta") {
       incomingMeta = data;
       incomingChunks = [];
@@ -168,7 +327,7 @@ function initHostPeer() {
   peer = new Peer(`${ROOM_PREFIX}${code}`);
 
   peer.on("open", () => {
-    setConnectedState(false, "Ready — enter code on other device");
+    setConnectedState(false, "Ready — enter code on nearby device");
   });
 
   peer.on("connection", (conn) => {
@@ -206,6 +365,19 @@ fileInputEl.addEventListener("change", () => {
 sendBtnEl.addEventListener("click", async () => {
   const file = fileInputEl.files[0];
   if (!file || !activeConn || !activeConn.open) return;
+
+  try {
+    const check = await verifyWithin15Meters(activeConn);
+    if (!check.withinRange) {
+      const connToClose = activeConn;
+      activeConn = null;
+      rejectOutOfRange(connToClose, check.distance);
+      return;
+    }
+  } catch (err) {
+    setFeedback(`Location check failed: ${err.message}`, "error");
+    return;
+  }
 
   const daily = getDailyState();
   if (daily.count >= MAX_DAILY_TRANSFERS) {
